@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ReviewController;
+use App\Http\Controllers\Api\TechnicianController;
 use App\Http\Controllers\Api\ServiceController;
 use Illuminate\Support\Facades\Route;
 
@@ -68,5 +69,19 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('addresses/{id}/default', [AccountController::class, 'makeDefault'])->whereNumber('id');
         Route::delete('addresses/{id}', [AccountController::class, 'destroyAddress'])->whereNumber('id');
         Route::get('notifications', [AccountController::class, 'notifications']);
+    });
+
+    // Teknisi
+    Route::prefix('technician')->group(function () {
+        Route::get('home', [TechnicianController::class, 'home']);
+        Route::post('availability', [TechnicianController::class, 'availability']);
+        Route::post('location', [TechnicianController::class, 'location'])->middleware('throttle:30,1');
+        Route::get('jobs/{code}', [TechnicianController::class, 'show']);
+        Route::post('jobs/{code}/depart', [TechnicianController::class, 'depart']);
+        Route::post('jobs/{code}/arrive', [TechnicianController::class, 'arrive']);
+        Route::post('jobs/{code}/finish', [TechnicianController::class, 'finish']);
+        Route::post('jobs/{code}/confirm-cash', [TechnicianController::class, 'confirmCash']);
+        Route::get('history', [TechnicianController::class, 'history']);
+        Route::get('account', [TechnicianController::class, 'account']);
     });
 });
