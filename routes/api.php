@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ReviewController;
+use App\Http\Controllers\Api\TechnicianChatController;
 use App\Http\Controllers\Api\TechnicianController;
 use App\Http\Controllers\Api\ServiceController;
 use Illuminate\Support\Facades\Route;
@@ -83,5 +84,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('jobs/{code}/confirm-cash', [TechnicianController::class, 'confirmCash']);
         Route::get('history', [TechnicianController::class, 'history']);
         Route::get('account', [TechnicianController::class, 'account']);
+
+        Route::post('jobs/{code}/chat', [TechnicianChatController::class, 'openForJob']);
+        Route::get('conversations/{id}', [TechnicianChatController::class, 'show'])->whereNumber('id');
+        Route::post('conversations/{id}/messages', [TechnicianChatController::class, 'send'])
+            ->whereNumber('id')->middleware('throttle:60,1');
     });
 });

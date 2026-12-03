@@ -35,13 +35,19 @@ class PaymentController extends Controller
     public function show(Request $request, string $code): JsonResponse
     {
         $user = $this->customer($request);
-        [$o, $items] = $this->load($user->user_id, $code);
+        [$o, $items, $parts] = $this->load($user->user_id, $code);
 
         $lines = [];
         foreach ($items as $i) {
             $lines[] = [
                 'label'  => $i->name . ($i->qty > 1 ? " ×{$i->qty}" : ''),
                 'amount' => (float) $i->price * (int) $i->qty,
+            ];
+        }
+        foreach ($parts as $pt) {
+            $lines[] = [
+                'label'  => $pt->name . ($pt->qty > 1 ? " ×{$pt->qty}" : '') . ' (suku cadang)',
+                'amount' => (float) $pt->price * (int) $pt->qty,
             ];
         }
         if ((float) $o->transport_fee > 0) {
@@ -113,7 +119,7 @@ class PaymentController extends Controller
     public function qris(Request $request, string $code): JsonResponse
     {
         $user = $this->customer($request);
-        [$o, $items] = $this->load($user->user_id, $code);
+        [$o, $items, $parts] = $this->load($user->user_id, $code);
         abort_unless($this->canPay($o), 422, 'Pembayaran baru dapat dilakukan setelah servis selesai.');
 
         $method = DB::table('payment_methods')->where('type', 'qris')->where('is_active', 1)->first();
@@ -144,6 +150,11 @@ class PaymentController extends Controller
             $price = (int) round((float) $i->price);
             $lines[] = ['id' => 'svc', 'name' => mb_substr($i->name, 0, 50), 'price' => $price, 'quantity' => (int) $i->qty];
             $sum += $price * (int) $i->qty;
+        }
+        foreach ($parts as $pt) {
+            $price = (int) round((float) $pt->price);
+            $lines[] = ['id' => 'part', 'name' => mb_substr($pt->name, 0, 50), 'price' => $price, 'quantity' => (int) $pt->qty];
+            $sum += $price * (int) $pt->qty;
         }
         if ((float) $o->transport_fee > 0) {
             $fee = (int) round((float) $o->transport_fee);
@@ -258,7 +269,9 @@ class PaymentController extends Controller
             ->where('os.order_id', $o->order_id)->orderBy('os.order_service_id')
             ->get(['s.name', 'os.qty', 'os.price']);
 
-        return [$o, $items];
+        $parts = DB::table('order_parts')->where('order_id', $o->order_id)->orderBy('part_id')->get(['name', 'qty', 'price']);
+
+        return [$o, $items, $parts];
     }
 
     private function customer(Request $request)
