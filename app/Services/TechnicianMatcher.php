@@ -72,6 +72,8 @@ class TechnicianMatcher
                 $q->select(DB::raw(1))->from('orders as o')
                     ->whereColumn('o.technician_id', 't.technician_id')
                     ->whereIn('o.status', ['accepted', 'on_the_way', 'in_progress'])
+                    // pekerjaan yang sudah selesai & hanya menunggu pembayaran tidak lagi menyita teknisi
+                    ->whereNull('o.service_finished_at')
                     ->whereBetween('o.scheduled_at', [
                         $when->copy()->subMinutes(90)->toDateTimeString(),
                         $when->copy()->addMinutes(90)->toDateTimeString(),

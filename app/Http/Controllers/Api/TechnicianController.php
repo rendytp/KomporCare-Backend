@@ -242,11 +242,17 @@ class TechnicianController extends Controller
             DB::select('CALL sp_confirm_cash_payment(?, ?)', [$o->order_id, $t->technician_id]);
         } catch (QueryException $e) {
             report($e);
-            return response()->json(['message' => 'Konfirmasi tunai gagal. Coba lagi.'], 422);
+            // Pesan dari SIGNAL di stored procedure (SQLSTATE 45000) aman ditampilkan apa adanya.
+            $state = $e->errorInfo[0] ?? '';
+            $msg = $e->errorInfo[2] ?? '';
+            if ($state === '45000' && $msg !== '') {
+                return response()->json(['message' => $msg], 422);
+            }
+            return response()->json(['message' => 'Konfirmasi tunai gagal. Coba lagi.'], 500);
         }
 
         DB::table('notifications')->insert([
-            'user_id' => $o->customer_id, 'title' => 'Pembayaran tunai diterima',
+            'user_id' => $o->customer_user_id, 'title' => 'Pembayaran tunai diterima',
             'message' => 'Pembayaran tunai pesanan ' . $o->order_code . ' sudah diterima teknisi.',
             'created_at' => now(),
         ]);
