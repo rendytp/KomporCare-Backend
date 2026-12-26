@@ -4,9 +4,8 @@ API Laravel untuk aplikasi servis kompor KomporCare (pelanggan dan teknisi).
 
 ## Prasyarat
 - PHP 8.4 (dibutuhkan oleh `composer.lock`), Composer, dan MySQL 8.
-- Database `kompor_care` (tabel `users`, `orders`, `payments`, dll. serta stored procedure
-  `sp_register_user`, `sp_create_order`, `sp_confirm_cash_payment`).
-  **Skema dasar ini tidak ada di folder `database/migrations`.** Impor dulu file SQL-nya.
+- Database kosong bernama `kompor_care`. Semua tabel, view, stored procedure, trigger,
+  dan data master dibuat oleh `php artisan migrate` (khusus MySQL).
 
 ## Menjalankan
 ```bash
@@ -14,9 +13,11 @@ composer install
 cp .env.example .env
 php artisan key:generate
 # di .env: DB_CONNECTION=mysql, DB_DATABASE=kompor_care, DB_USERNAME, DB_PASSWORD
-php artisan migrate      # tabel tambahan (token, chat, laporan servis, dll.)
+php artisan migrate      # skema lengkap + data master
 php artisan serve
 ```
+
+> Jangan jalankan `migrate:rollback`, `migrate:fresh`, atau `migrate:reset` pada database berisi data.
 
 ## Konfigurasi opsional
 - `FONNTE_TOKEN`: kirim kode reset lewat WhatsApp.

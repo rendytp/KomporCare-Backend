@@ -6,7 +6,7 @@ use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    /** Data awal berasal dari database kompor_care (lihat README), bukan dari seeder. */
+    /** Data master dibuat oleh migrasi insert_master_data. */
     public function run(): void
     {
         //
