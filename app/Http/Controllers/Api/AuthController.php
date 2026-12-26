@@ -95,7 +95,7 @@ class AuthController extends Controller
         return response()->json([
             'message' => 'Login berhasil.',
             'token'   => $token,
-            'user'    => $this->userPayload($user),
+            'user'    => $user->toPayload(),
         ]);
     }
 
@@ -142,7 +142,7 @@ class AuthController extends Controller
         return response()->json([
             'message' => 'Akun berhasil dibuat.',
             'token'   => $token,
-            'user'    => $this->userPayload($user),
+            'user'    => $user->toPayload(),
         ], 201);
     }
 
@@ -217,7 +217,7 @@ class AuthController extends Controller
                 }
             }
 
-            if (config('app.debug')) {
+            if (app()->isLocal()) {
                 Log::info("[KomporCare] Kode reset untuk user {$user->user_id}: {$code}");
             }
         }
@@ -275,7 +275,7 @@ class AuthController extends Controller
     /* ------------------------------------------------------------------ */
     public function me(Request $request): JsonResponse
     {
-        return response()->json(['user' => $this->userPayload($request->user())]);
+        return response()->json(['user' => $request->user()->toPayload()]);
     }
 
     public function logout(Request $request): JsonResponse
@@ -286,18 +286,6 @@ class AuthController extends Controller
     }
 
     /* ------------------------------------------------------------------ */
-    private function userPayload(User $user): array
-    {
-        return [
-            'user_id'   => $user->user_id,
-            'full_name' => $user->full_name,
-            'email'     => $user->email,
-            'phone'     => $user->phone,
-            'role'      => $user->role,
-            'photo_url' => $user->photo_url,
-        ];
-    }
-
     private function audit(?int $userId, string $event, Request $request, ?string $detail = null): void
     {
         DB::table('audit_logs')->insert([

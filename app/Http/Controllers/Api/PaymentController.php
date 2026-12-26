@@ -86,7 +86,7 @@ class PaymentController extends Controller
             return response()->json(['message' => 'Pembayaran berhasil (demo).', 'completed' => true]);
         }
 
-        $result = DB::transaction(function () use ($o) {
+        DB::transaction(function () use ($o) {
             $p = DB::table('payments')->where('order_id', $o->order_id)->lockForUpdate()->first();
             abort_if(!$p || $p->status !== 'pending', 422, 'Tagihan sudah dibayar atau tidak tersedia.');
 
@@ -105,8 +105,6 @@ class PaymentController extends Controller
                     'created_at' => now(),
                 ]);
             }
-
-            return true;
         });
 
         return response()->json([
@@ -204,6 +202,7 @@ class PaymentController extends Controller
             'status' => $status, 'order_status' => $o->status, 'seconds_left' => max(0, $left),
         ]);
 
+        abort_if(!$p, 404, 'Tagihan tidak ditemukan.');
         if ($p->status === 'paid') {
             return response()->json(['status' => 'paid', 'order_status' => 'completed', 'seconds_left' => 0]);
         }
@@ -272,12 +271,5 @@ class PaymentController extends Controller
         $parts = DB::table('order_parts')->where('order_id', $o->order_id)->orderBy('part_id')->get(['name', 'qty', 'price']);
 
         return [$o, $items, $parts];
-    }
-
-    private function customer(Request $request)
-    {
-        $user = $request->user();
-        abort_unless($user->role === 'customer', 403, 'Halaman ini khusus Pelanggan.');
-        return $user;
     }
 }

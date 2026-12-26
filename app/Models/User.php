@@ -32,6 +32,12 @@ class User extends Authenticatable
         'last_login_at' => 'datetime',
     ];
 
+    /** Bentuk data user yang dikirim ke aplikasi. */
+    public function toPayload(): array
+    {
+        return $this->only(['user_id', 'full_name', 'email', 'phone', 'role', 'photo_url']);
+    }
+
     public function getAuthPassword(): string
     {
         return $this->password_hash;

@@ -138,9 +138,10 @@ class ChatController extends Controller
 
         $messages = DB::table('chat_messages')
             ->where('conversation_id', $id)
-            ->orderBy('message_id')
+            ->orderByDesc('message_id')
             ->limit(500)
             ->get(['message_id', 'sender_role', 'body', 'created_at'])
+            ->reverse() // 500 pesan TERBARU, ditampilkan urut lama -> baru
             ->map(fn ($m) => $this->presentMessage($m))
             ->values();
 
@@ -212,13 +213,6 @@ class ChatController extends Controller
             'body'        => $m->body,
             'created_at'  => $m->created_at,
         ];
-    }
-
-    private function customer(Request $request)
-    {
-        $user = $request->user();
-        abort_unless($user->role === 'customer', 403, 'Halaman ini khusus Pelanggan.');
-        return $user;
     }
 
     private function ownConversation(int $userId, int $id): object

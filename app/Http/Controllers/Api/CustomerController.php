@@ -18,8 +18,7 @@ class CustomerController extends Controller
 
     public function home(Request $request): JsonResponse
     {
-        $user = $request->user();
-        abort_unless($user->role === 'customer', 403, 'Halaman ini khusus Pelanggan.');
+        $user = $this->customer($request);
 
         // Alamat utama (is_default) untuk label lokasi di header.
         $address = DB::table('addresses')

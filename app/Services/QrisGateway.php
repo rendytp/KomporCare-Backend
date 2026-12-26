@@ -15,7 +15,13 @@ class QrisGateway
 {
     public function isDemo(): bool
     {
-        return blank(config('services.midtrans.server_key'));
+        // Mode demo tidak boleh aktif di produksi: pelanggan bisa "membayar" tanpa uang.
+        return !$this->hasServerKey() && !app()->isProduction();
+    }
+
+    private function hasServerKey(): bool
+    {
+        return filled(config('services.midtrans.server_key'));
     }
 
     public function isSandbox(): bool
@@ -105,7 +111,7 @@ class QrisGateway
     /** Verifikasi tanda tangan notifikasi: SHA512(order_id + status_code + gross_amount + server_key). */
     public function verifySignature(array $p): bool
     {
-        if ($this->isDemo()) {
+        if (!$this->hasServerKey()) {
             return false;
         }
         $expected = hash('sha512',

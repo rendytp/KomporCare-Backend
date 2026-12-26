@@ -14,11 +14,12 @@ use App\Http\Controllers\Api\TechnicianController;
 use App\Http\Controllers\Api\ServiceController;
 use Illuminate\Support\Facades\Route;
 
+// Parameter ketiga throttle = awalan kunci, supaya tiap rute punya hitungan sendiri.
 Route::prefix('auth')->group(function () {
-    Route::post('login', [AuthController::class, 'login'])->middleware('throttle:10,1');
-    Route::post('register', [AuthController::class, 'register'])->middleware('throttle:10,1');
-    Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
-    Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
+    Route::post('login', [AuthController::class, 'login'])->middleware('throttle:10,1,login');
+    Route::post('register', [AuthController::class, 'register'])->middleware('throttle:10,1,register');
+    Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,1,forgot');
+    Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1,reset');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('me', [AuthController::class, 'me']);
@@ -27,7 +28,7 @@ Route::prefix('auth')->group(function () {
 });
 
 // Webhook gateway pembayaran (publik; keaslian dicek lewat signature)
-Route::post('payments/midtrans/notification', MidtransWebhookController::class)->middleware('throttle:120,1');
+Route::post('payments/midtrans/notification', MidtransWebhookController::class)->middleware('throttle:120,1,webhook');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('services', [ServiceController::class, 'index']);
@@ -38,16 +39,16 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('customer/orders/{code}', [OrderController::class, 'show']);
 
     // Pemesanan + cari teknisi otomatis + pelacakan
-    Route::post('customer/orders', [BookingController::class, 'store'])->middleware('throttle:20,1');
-    Route::post('customer/orders/{code}/match', [BookingController::class, 'match'])->middleware('throttle:20,1');
+    Route::post('customer/orders', [BookingController::class, 'store'])->middleware('throttle:20,1,order-create');
+    Route::post('customer/orders/{code}/match', [BookingController::class, 'match'])->middleware('throttle:20,1,order-match');
     Route::post('customer/orders/{code}/cancel', [BookingController::class, 'cancel']);
     Route::get('customer/orders/{code}/tracking', [BookingController::class, 'tracking']);
 
     // Pembayaran & ulasan
     Route::get('customer/orders/{code}/payment', [PaymentController::class, 'show']);
-    Route::post('customer/orders/{code}/pay', [PaymentController::class, 'pay'])->middleware('throttle:10,1');
-    Route::post('customer/orders/{code}/qris', [PaymentController::class, 'qris'])->middleware('throttle:20,1');
-    Route::get('customer/orders/{code}/qris/status', [PaymentController::class, 'qrisStatus'])->middleware('throttle:60,1');
+    Route::post('customer/orders/{code}/pay', [PaymentController::class, 'pay'])->middleware('throttle:10,1,pay');
+    Route::post('customer/orders/{code}/qris', [PaymentController::class, 'qris'])->middleware('throttle:20,1,qris');
+    Route::get('customer/orders/{code}/qris/status', [PaymentController::class, 'qrisStatus'])->middleware('throttle:60,1,qris-status');
     Route::get('customer/orders/{code}/review', [ReviewController::class, 'show']);
     Route::post('customer/orders/{code}/review', [ReviewController::class, 'store']);
 
@@ -56,14 +57,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('customer/conversations/support', [ChatController::class, 'openSupport']);
     Route::get('customer/conversations/{id}', [ChatController::class, 'show'])->whereNumber('id');
     Route::post('customer/conversations/{id}/messages', [ChatController::class, 'send'])
-        ->whereNumber('id')->middleware('throttle:60,1');
+        ->whereNumber('id')->middleware('throttle:60,1,chat-send');
     Route::post('customer/orders/{code}/chat', [ChatController::class, 'openForOrder']);
 
     // Akun
     Route::prefix('account')->group(function () {
         Route::get('/', [AccountController::class, 'show']);
         Route::put('profile', [AccountController::class, 'updateProfile']);
-        Route::post('password', [AccountController::class, 'changePassword'])->middleware('throttle:5,1');
+        Route::post('password', [AccountController::class, 'changePassword'])->middleware('throttle:5,1,password');
         Route::get('addresses', [AccountController::class, 'addresses']);
         Route::post('addresses', [AccountController::class, 'storeAddress']);
         Route::put('addresses/{id}', [AccountController::class, 'updateAddress'])->whereNumber('id');
@@ -76,7 +77,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('technician')->group(function () {
         Route::get('home', [TechnicianController::class, 'home']);
         Route::post('availability', [TechnicianController::class, 'availability']);
-        Route::post('location', [TechnicianController::class, 'location'])->middleware('throttle:30,1');
+        Route::post('location', [TechnicianController::class, 'location'])->middleware('throttle:30,1,location');
         Route::get('jobs/{code}', [TechnicianController::class, 'show']);
         Route::post('jobs/{code}/depart', [TechnicianController::class, 'depart']);
         Route::post('jobs/{code}/arrive', [TechnicianController::class, 'arrive']);
@@ -88,6 +89,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('jobs/{code}/chat', [TechnicianChatController::class, 'openForJob']);
         Route::get('conversations/{id}', [TechnicianChatController::class, 'show'])->whereNumber('id');
         Route::post('conversations/{id}/messages', [TechnicianChatController::class, 'send'])
-            ->whereNumber('id')->middleware('throttle:60,1');
+            ->whereNumber('id')->middleware('throttle:60,1,tech-chat-send');
     });
 });

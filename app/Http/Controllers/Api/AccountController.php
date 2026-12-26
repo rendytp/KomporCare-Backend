@@ -32,7 +32,7 @@ class AccountController extends Controller
             ->orderByDesc('is_default')->orderBy('address_id')->first();
 
         return response()->json([
-            'user'    => $this->userPayload($user),
+            'user'    => $user->toPayload(),
             'address' => $primary ? $this->presentAddress($primary) : null,
             'address_count' => DB::table('addresses')->where('user_id', $user->user_id)->count(),
         ]);
@@ -61,7 +61,7 @@ class AccountController extends Controller
 
         return response()->json([
             'message' => 'Profil berhasil diperbarui.',
-            'user'    => $this->userPayload($user->fresh()),
+            'user'    => $user->fresh()->toPayload(),
         ]);
     }
 
@@ -86,6 +86,8 @@ class AccountController extends Controller
         }
 
         $user->update(['password_hash' => Hash::make($data['password'])]);
+        // Keluarkan perangkat lain; sesi yang sedang dipakai tetap aktif.
+        $user->tokens()->where('id', '!=', $user->currentAccessToken()->id)->delete();
 
         DB::table('audit_logs')->insert([
             'user_id' => $user->user_id, 'event_type' => 'password_change', 'entity' => 'users',
@@ -270,18 +272,6 @@ class AccountController extends Controller
             'latitude'        => $a->latitude === null ? null : (float) $a->latitude,
             'longitude'       => $a->longitude === null ? null : (float) $a->longitude,
             'is_default'      => (bool) $a->is_default,
-        ];
-    }
-
-    private function userPayload(User $u): array
-    {
-        return [
-            'user_id'   => $u->user_id,
-            'full_name' => $u->full_name,
-            'email'     => $u->email,
-            'phone'     => $u->phone,
-            'role'      => $u->role,
-            'photo_url' => $u->photo_url,
         ];
     }
 }

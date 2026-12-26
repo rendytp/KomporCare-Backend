@@ -47,8 +47,9 @@ class TechnicianChatController extends Controller
             ->where('sender_role', '!=', 'technician')->where('is_read', 0)->update(['is_read' => 1]);
 
         $messages = DB::table('chat_messages')->where('conversation_id', $id)
-            ->orderBy('message_id')->limit(500)
+            ->orderByDesc('message_id')->limit(500)
             ->get(['message_id', 'sender_role', 'body', 'created_at'])
+            ->reverse() // 500 pesan TERBARU, ditampilkan urut lama -> baru
             ->map(fn ($m) => [
                 'message_id' => (int) $m->message_id, 'sender_role' => $m->sender_role,
                 'body' => $m->body, 'created_at' => $m->created_at,

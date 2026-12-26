@@ -167,7 +167,7 @@ class TechnicianController extends Controller
         }
 
         $total = null;
-        $result = DB::transaction(function () use ($t, $user, $code, $data, &$total) {
+        DB::transaction(function () use ($t, $user, $code, $data, &$total) {
             $o = DB::table('orders')->where('technician_id', $t->technician_id)
                 ->where('order_code', $code)->lockForUpdate()->first();
             abort_if(!$o, 404, 'Tugas tidak ditemukan.');
@@ -206,8 +206,6 @@ class TechnicianController extends Controller
                 'message' => 'Total tagihan Rp' . number_format($total, 0, ',', '.') . '. Silakan lakukan pembayaran.',
                 'created_at' => now(),
             ]);
-
-            return true;
         });
 
         return response()->json([
@@ -236,7 +234,7 @@ class TechnicianController extends Controller
 
         $cashId = DB::table('payment_methods')->where('type', 'cash')->value('method_id');
         DB::table('payments')->where('payment_id', $p->payment_id)
-            ->update(['method_id' => $cashId, 'qr_string' => null, 'expired_at' => null]);
+            ->update(['method_id' => $cashId, 'amount' => $o->total_price, 'qr_string' => null, 'expired_at' => null]);
 
         try {
             DB::select('CALL sp_confirm_cash_payment(?, ?)', [$o->order_id, $t->technician_id]);

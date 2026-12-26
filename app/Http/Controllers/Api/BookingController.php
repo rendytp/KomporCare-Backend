@@ -107,8 +107,10 @@ class BookingController extends Controller
         $reason = mb_substr(trim((string) $request->input('reason', 'Dibatalkan pelanggan')), 0, 255);
 
         DB::transaction(function () use ($o, $reason, $user) {
-            DB::table('orders')->where('order_id', $o->order_id)
+            // Cek status sekali lagi di query: teknisi bisa mengubahnya bersamaan.
+            $updated = DB::table('orders')->where('order_id', $o->order_id)->where('status', $o->status)
                 ->update(['status' => 'cancelled', 'cancel_reason' => $reason]);
+            abort_unless($updated, 422, 'Status pesanan sudah berubah. Muat ulang halaman.');
             DB::table('payments')->where('order_id', $o->order_id)->where('status', 'pending')
                 ->update(['status' => 'failed']);
             DB::table('order_status_history')->insert([
@@ -324,13 +326,6 @@ class BookingController extends Controller
             'total_jobs' => (int) $t->total_jobs, 'distance_km' => $km,
             'eta_minutes' => $km === null ? null : TechnicianMatcher::etaMinutes($km), 'score' => 0,
         ];
-    }
-
-    private function customer(Request $request)
-    {
-        $user = $request->user();
-        abort_unless($user->role === 'customer', 403, 'Halaman ini khusus Pelanggan.');
-        return $user;
     }
 
     private function ownOrder(int $userId, string $code): object

@@ -99,11 +99,4 @@ class ReviewController extends Controller
         abort_if(!$o, 404, 'Pesanan tidak ditemukan.');
         return $o;
     }
-
-    private function customer(Request $request)
-    {
-        $user = $request->user();
-        abort_unless($user->role === 'customer', 403, 'Halaman ini khusus Pelanggan.');
-        return $user;
-    }
 }

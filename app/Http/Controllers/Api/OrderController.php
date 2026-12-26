@@ -18,8 +18,7 @@ class OrderController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $user = $request->user();
-        abort_unless($user->role === 'customer', 403, 'Halaman ini khusus Pelanggan.');
+        $user = $this->customer($request);
 
         $orders = $this->baseQuery()
             ->where('o.customer_id', $user->user_id)
@@ -38,8 +37,7 @@ class OrderController extends Controller
 
     public function show(Request $request, string $code): JsonResponse
     {
-        $user = $request->user();
-        abort_unless($user->role === 'customer', 403, 'Halaman ini khusus Pelanggan.');
+        $user = $this->customer($request);
 
         $o = $this->baseQuery()
             ->where('o.customer_id', $user->user_id)
