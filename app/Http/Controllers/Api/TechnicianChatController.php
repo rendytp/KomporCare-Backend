@@ -10,12 +10,36 @@ use Illuminate\Support\Facades\DB;
 /**
  * Chat teknisi <-> pelanggan (percakapan yang sama dengan sisi pelanggan).
  *
+ * POST /api/technician/conversations/support         buka / ambil percakapan CS
  * POST /api/technician/jobs/{code}/chat              buka / ambil percakapan
  * GET  /api/technician/conversations/{id}            detail + pesan
  * POST /api/technician/conversations/{id}/messages   kirim pesan
  */
 class TechnicianChatController extends Controller
 {
+    public function openSupport(Request $request): JsonResponse
+    {
+        $user = $this->technician($request);
+
+        // Pada percakapan support, customer_id = pemilik percakapan (di sini teknisi).
+        $conv = DB::table('conversations')->where('type', 'support')
+            ->where('customer_id', $user->user_id)->first();
+        if ($conv) {
+            return response()->json(['conversation_id' => (int) $conv->conversation_id]);
+        }
+
+        $id = DB::table('conversations')->insertGetId([
+            'type' => 'support', 'customer_id' => $user->user_id, 'last_message_at' => now(),
+        ], 'conversation_id');
+        DB::table('chat_messages')->insert([
+            'conversation_id' => $id, 'sender_id' => null, 'sender_role' => 'support',
+            'body' => 'Halo! Saya tim Bantuan KomporCare. Ada kendala akun, aplikasi, atau tugas yang bisa kami bantu?',
+            'is_read' => 0,
+        ]);
+
+        return response()->json(['conversation_id' => (int) $id]);
+    }
+
     public function openForJob(Request $request, string $code): JsonResponse
     {
         $user = $this->technician($request);
@@ -75,13 +99,15 @@ class TechnicianChatController extends Controller
             }
         }
 
+        $support = $conv->type === 'support';
+
         return response()->json([
             'conversation' => [
                 'conversation_id' => (int) $conv->conversation_id,
-                'type'            => 'technician',
-                'title'           => $customer->full_name ?? 'Pelanggan',
-                'subtitle'        => 'Pelanggan',
-                'phone'           => $customer->phone ?? null,
+                'type'            => $conv->type,
+                'title'           => $support ? 'Bantuan KomporCare' : ($customer->full_name ?? 'Pelanggan'),
+                'subtitle'        => $support ? 'Tim dukungan resmi' : 'Pelanggan',
+                'phone'           => $support ? null : ($customer->phone ?? null),
                 'order'           => $order,
             ],
             'messages' => $messages,
@@ -123,7 +149,10 @@ class TechnicianChatController extends Controller
     private function own(int $userId, int $id): object
     {
         $c = DB::table('conversations')->where('conversation_id', $id)
-            ->where('technician_user_id', $userId)->where('type', 'technician')->first();
+            ->where(fn ($q) => $q
+                ->where(fn ($w) => $w->where('type', 'technician')->where('technician_user_id', $userId))
+                ->orWhere(fn ($w) => $w->where('type', 'support')->where('customer_id', $userId)))
+            ->first();
         abort_if(!$c, 404, 'Percakapan tidak ditemukan.');
         return $c;
     }

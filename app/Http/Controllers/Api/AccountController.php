@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\PhotoStore;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -61,6 +62,25 @@ class AccountController extends Controller
 
         return response()->json([
             'message' => 'Profil berhasil diperbarui.',
+            'user'    => $user->fresh()->toPayload(),
+        ]);
+    }
+
+    public function updatePhoto(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $data = $request->validate(['image' => ['required', 'string', 'max:2100000']]);
+
+        DB::transaction(function () use ($user, $data) {
+            $old = $user->photo_url;
+            $user->update(['photo_url' => PhotoStore::save($data['image'], $user->user_id)]);
+            if ($old && str_starts_with($old, '/files/')) {
+                DB::table('uploads')->where('token', substr($old, 7))->where('user_id', $user->user_id)->delete();
+            }
+        });
+
+        return response()->json([
+            'message' => 'Foto profil diperbarui.',
             'user'    => $user->fresh()->toPayload(),
         ]);
     }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\MidtransWebhookController;
 use App\Http\Controllers\Api\CustomerController;
+use App\Http\Controllers\Api\FileController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ReviewController;
@@ -26,6 +27,9 @@ Route::prefix('auth')->group(function () {
         Route::post('logout', [AuthController::class, 'logout']);
     });
 });
+
+// Foto (Image.network tidak membawa token login; alamatnya acak).
+Route::get('files/{token}', [FileController::class, 'show'])->whereAlphaNumeric('token');
 
 // Webhook gateway pembayaran (publik; keaslian dicek lewat signature)
 Route::post('payments/midtrans/notification', MidtransWebhookController::class)->middleware('throttle:120,1,webhook');
@@ -71,6 +75,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('addresses/{id}/default', [AccountController::class, 'makeDefault'])->whereNumber('id');
         Route::delete('addresses/{id}', [AccountController::class, 'destroyAddress'])->whereNumber('id');
         Route::get('notifications', [AccountController::class, 'notifications']);
+        Route::post('photo', [AccountController::class, 'updatePhoto'])->middleware('throttle:10,1,photo');
     });
 
     // Teknisi
@@ -86,6 +91,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('history', [TechnicianController::class, 'history']);
         Route::get('account', [TechnicianController::class, 'account']);
 
+        Route::post('conversations/support', [TechnicianChatController::class, 'openSupport']);
         Route::post('jobs/{code}/chat', [TechnicianChatController::class, 'openForJob']);
         Route::get('conversations/{id}', [TechnicianChatController::class, 'show'])->whereNumber('id');
         Route::post('conversations/{id}/messages', [TechnicianChatController::class, 'send'])

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\PhotoStore;
 use App\Services\TechnicianMatcher;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -119,6 +120,7 @@ class TechnicianController extends Controller
             : ['lat' => (float) $t->current_lat, 'lng' => (float) $t->current_lng];
         $job['parts'] = $this->partsFor($o->order_id);
         $job['checks'] = self::CHECKS;
+        $job['photos'] = PhotoStore::forOrder($o->order_id);
 
         return response()->json(['job' => $job]);
     }
@@ -150,6 +152,8 @@ class TechnicianController extends Controller
             'parts.*.name' => ['required', 'string', 'max:60'],
             'parts.*.qty'  => ['required', 'integer', 'between:1,20'],
             'parts.*.price' => ['required', 'numeric', 'between:0,5000000'],
+            'photos'   => ['nullable', 'array', 'max:3'],
+            'photos.*' => ['required', 'string', 'max:2100000'],
         ], [
             'diagnosis.required'    => 'Diagnosis wajib diisi.',
             'diagnosis.min'         => 'Diagnosis terlalu singkat.',
@@ -180,6 +184,10 @@ class TechnicianController extends Controller
                 'action_taken' => trim($data['action_taken']),
                 'checks'       => implode(';', $data['checks']),
             ]);
+
+            foreach ($data['photos'] ?? [] as $photo) {
+                PhotoStore::save($photo, $user->user_id, $o->order_id);
+            }
 
             $partsTotal = 0.0;
             foreach ($data['parts'] ?? [] as $p) {

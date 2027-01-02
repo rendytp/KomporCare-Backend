@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Services\PaymentService;
+use App\Services\PhotoStore;
 use App\Services\QrisGateway;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -61,6 +62,7 @@ class PaymentController extends Controller
             'technician_name' => $o->tech_name,
             'finished_at'     => $o->service_finished_at,
             'lines'           => $lines,
+            'photos'          => PhotoStore::forOrder((int) $o->order_id),
             'total'           => (float) $o->total_price,
             'payment_status'  => $o->payment_status,
             'payment_type'    => $o->payment_type,
